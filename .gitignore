@@ -2,7 +2,9 @@ data/
 .run/
 *.log
 .env
-.env.local
+.env.*
+!.env.example
+!.env.*.example
 frontend/.env.local
 frontend/node_modules/
 frontend/.next/
