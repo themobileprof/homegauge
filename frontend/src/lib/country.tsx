@@ -23,12 +23,15 @@ export type Country = {
   sort_order: number;
 };
 
+/** Formats an amount in the selected country's currency. */
+export type Money = (n: number | null | undefined) => string;
+
 type CountryContextValue = {
   countries: Country[];
   country: Country | null;
   countryCode: string;
   setCountryCode: (code: string) => void;
-  money: (n: number | null | undefined) => string;
+  money: Money;
   loading: boolean;
 };
 

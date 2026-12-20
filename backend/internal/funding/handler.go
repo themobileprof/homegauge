@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/homegauge/homegauge/backend/internal/auth"
 	"github.com/homegauge/homegauge/backend/internal/platform/httpx"
 )
@@ -28,13 +27,14 @@ func (h *Handler) RegisterCustomer(rg *gin.RouterGroup) {
 	rg.POST("/applications/me/funding/account", h.EnsureAccount)
 }
 
-func (h *Handler) RegisterAdvisor(rg *gin.RouterGroup) {
-	rg.GET("/cases/:id/funding", h.AdvisorGet)
-	rg.PATCH("/cases/:id/funding/obligations/:oid", h.AdvisorPatchObligation)
+// RegisterAdvisor needs a guard that limits the case in the path to the advisor it is assigned to.
+func (h *Handler) RegisterAdvisor(rg *gin.RouterGroup, guardCase gin.HandlerFunc) {
+	rg.GET("/cases/:id/funding", guardCase, h.AdvisorGet)
+	rg.PATCH("/cases/:id/funding/obligations/:oid", guardCase, h.AdvisorPatchObligation)
 }
 
 func (h *Handler) Mine(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
+	user := auth.CurrentUser(c)
 	snap, err := h.svc.SnapshotForUser(c.Request.Context(), user.ID)
 	if errors.Is(err, ErrNotFound) {
 		httpx.NotFound(c, "No active application yet. Complete eligibility and choose a product first.")
@@ -54,7 +54,7 @@ type ensureAccountBody struct {
 }
 
 func (h *Handler) EnsureAccount(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
+	user := auth.CurrentUser(c)
 	var body ensureAccountBody
 	_ = c.ShouldBindJSON(&body)
 	acc, err := h.svc.EnsureAccount(c.Request.Context(), user.ID, body.FirstName, body.LastName, body.Phone)
@@ -78,9 +78,8 @@ func (h *Handler) EnsureAccount(c *gin.Context) {
 }
 
 func (h *Handler) AdvisorGet(c *gin.Context) {
-	appID, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid case id.")
+	appID, ok := httpx.ParamUUID(c, "id", "Invalid case id.")
+	if !ok {
 		return
 	}
 	snap, err := h.svc.SnapshotForApp(c.Request.Context(), appID)
@@ -97,14 +96,12 @@ type patchObligationBody struct {
 }
 
 func (h *Handler) AdvisorPatchObligation(c *gin.Context) {
-	appID, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid case id.")
+	appID, ok := httpx.ParamUUID(c, "id", "Invalid case id.")
+	if !ok {
 		return
 	}
-	oid, err := uuid.Parse(c.Param("oid"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid obligation id.")
+	oid, ok := httpx.ParamUUID(c, "oid", "Invalid obligation id.")
+	if !ok {
 		return
 	}
 	var body patchObligationBody

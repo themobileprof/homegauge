@@ -21,7 +21,7 @@ func Authenticate(svc *auth.Service) gin.HandlerFunc {
 			httpx.Unauthorized(c, "Please sign in.")
 			return
 		}
-		c.Set("auth_user", *user)
+		auth.SetCurrentUser(c, *user)
 		c.Set("session_id", sid)
 		c.Next()
 	}
@@ -32,7 +32,7 @@ func OptionalAuth(svc *auth.Service) gin.HandlerFunc {
 		sid, err := c.Cookie(auth.SessionCookie)
 		if err == nil && sid != "" {
 			if user, err := svc.SessionUser(c.Request.Context(), sid); err == nil {
-				c.Set("auth_user", *user)
+				auth.SetCurrentUser(c, *user)
 				c.Set("session_id", sid)
 			}
 		}
@@ -42,12 +42,11 @@ func OptionalAuth(svc *auth.Service) gin.HandlerFunc {
 
 func RequireRoles(roles ...auth.Role) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		raw, ok := c.Get("auth_user")
+		user, ok := auth.LookupCurrentUser(c)
 		if !ok {
 			httpx.Unauthorized(c, "Please sign in.")
 			return
 		}
-		user := raw.(auth.SessionUser)
 		if !slices.Contains(roles, user.Role) {
 			httpx.Forbidden(c, "You do not have permission to do that.")
 			return

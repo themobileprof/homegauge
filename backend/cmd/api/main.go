@@ -142,8 +142,8 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{"ok": true, "scope": "advisor"})
 	})
 	appHandler.RegisterAdvisor(advisor)
-	docHandler.RegisterStaff(advisor)
-	fundingHandler.RegisterAdvisor(advisor)
+	docHandler.RegisterAdvisor(advisor, appHandler.GuardAdvisorDocument)
+	fundingHandler.RegisterAdvisor(advisor, appHandler.GuardAssignedCase)
 
 	lender := api.Group("/lender", middleware.Authenticate(authSvc), middleware.RequireRoles(auth.RoleLenderUser))
 	lender.GET("/ping", func(c *gin.Context) {
@@ -151,7 +151,7 @@ func main() {
 	})
 	appHandler.RegisterLender(lender)
 	adminHandler.RegisterLender(lender)
-	docHandler.RegisterStaff(lender)
+	docHandler.RegisterLender(lender, appHandler.GuardLenderDocument)
 
 	slog.Info("homegauge api listening", "addr", cfg.APIAddr, "docs", docRoot)
 	if err := r.Run(cfg.APIAddr); err != nil {

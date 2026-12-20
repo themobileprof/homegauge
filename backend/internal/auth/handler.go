@@ -79,12 +79,11 @@ func (h *Handler) Logout(c *gin.Context) {
 }
 
 func (h *Handler) Me(c *gin.Context) {
-	su, ok := c.Get("auth_user")
+	sessionUser, ok := LookupCurrentUser(c)
 	if !ok {
 		httpx.Unauthorized(c, "Not signed in.")
 		return
 	}
-	sessionUser := su.(SessionUser)
 	user, err := h.svc.GetUser(c.Request.Context(), sessionUser.ID)
 	if err != nil {
 		httpx.Unauthorized(c, "Not signed in.")

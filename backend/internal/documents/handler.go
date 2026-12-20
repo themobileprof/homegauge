@@ -31,13 +31,20 @@ func (h *Handler) RegisterPublicSigned(rg *gin.RouterGroup) {
 	rg.GET("/documents/file", h.FileByToken)
 }
 
-func (h *Handler) RegisterStaff(rg *gin.RouterGroup) {
-	rg.POST("/documents/:id/review", h.Review)
-	rg.GET("/documents/:id/download-url", h.StaffDownloadURL)
+// RegisterAdvisor needs a guard that limits the document in the path to the advisor's own buyers.
+func (h *Handler) RegisterAdvisor(rg *gin.RouterGroup, guardDocument gin.HandlerFunc) {
+	rg.POST("/documents/:id/review", guardDocument, h.Review)
+	rg.GET("/documents/:id/download-url", guardDocument, h.StaffDownloadURL)
+}
+
+// RegisterLender needs a guard that limits the document in the path to the lender's pipeline.
+// Lenders can read documents but not review them.
+func (h *Handler) RegisterLender(rg *gin.RouterGroup, guardDocument gin.HandlerFunc) {
+	rg.GET("/documents/:id/download-url", guardDocument, h.StaffDownloadURL)
 }
 
 func (h *Handler) Checklist(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
+	user := auth.CurrentUser(c)
 	var productID *uuid.UUID
 	if raw := c.Query("product_id"); raw != "" {
 		id, err := uuid.Parse(raw)
@@ -56,7 +63,7 @@ func (h *Handler) Checklist(c *gin.Context) {
 }
 
 func (h *Handler) Upload(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
+	user := auth.CurrentUser(c)
 	appID, err := uuid.Parse(c.PostForm("application_id"))
 	if err != nil {
 		httpx.BadRequest(c, "application_id is required.")
@@ -91,10 +98,9 @@ func (h *Handler) Upload(c *gin.Context) {
 }
 
 func (h *Handler) DownloadURL(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid document id.")
+	user := auth.CurrentUser(c)
+	id, ok := httpx.ParamUUID(c, "id", "Invalid document id.")
+	if !ok {
 		return
 	}
 	token, exp, err := h.svc.DownloadURL(c.Request.Context(), user.ID, id, false)
@@ -113,10 +119,9 @@ func (h *Handler) DownloadURL(c *gin.Context) {
 }
 
 func (h *Handler) StaffDownloadURL(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid document id.")
+	user := auth.CurrentUser(c)
+	id, ok := httpx.ParamUUID(c, "id", "Invalid document id.")
+	if !ok {
 		return
 	}
 	token, exp, err := h.svc.DownloadURL(c.Request.Context(), user.ID, id, true)
@@ -157,10 +162,9 @@ func (h *Handler) FileByToken(c *gin.Context) {
 }
 
 func (h *Handler) Review(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid document id.")
+	user := auth.CurrentUser(c)
+	id, ok := httpx.ParamUUID(c, "id", "Invalid document id.")
+	if !ok {
 		return
 	}
 	var body struct {

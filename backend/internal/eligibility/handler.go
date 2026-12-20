@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/homegauge/homegauge/backend/internal/auth"
 	"github.com/homegauge/homegauge/backend/internal/platform/httpx"
 )
@@ -27,7 +26,7 @@ func (h *Handler) RegisterRoutes(rg *gin.RouterGroup) {
 }
 
 func (h *Handler) Start(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
+	user := auth.CurrentUser(c)
 	a, err := h.svc.Start(c.Request.Context(), user.ID)
 	if err != nil {
 		httpx.Internal(c, "Could not start assessment.")
@@ -37,7 +36,7 @@ func (h *Handler) Start(c *gin.Context) {
 }
 
 func (h *Handler) Latest(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
+	user := auth.CurrentUser(c)
 	a, err := h.svc.LatestForUser(c.Request.Context(), user.ID)
 	if errors.Is(err, ErrAssessmentNotFound) {
 		httpx.NotFound(c, "No assessment yet.")
@@ -51,10 +50,9 @@ func (h *Handler) Latest(c *gin.Context) {
 }
 
 func (h *Handler) Get(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid assessment id.")
+	user := auth.CurrentUser(c)
+	id, ok := httpx.ParamUUID(c, "id", "Invalid assessment id.")
+	if !ok {
 		return
 	}
 	a, err := h.svc.Get(c.Request.Context(), user.ID, id)
@@ -74,10 +72,9 @@ func (h *Handler) Get(c *gin.Context) {
 }
 
 func (h *Handler) Update(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid assessment id.")
+	user := auth.CurrentUser(c)
+	id, ok := httpx.ParamUUID(c, "id", "Invalid assessment id.")
+	if !ok {
 		return
 	}
 	var patch AssessmentInput
@@ -106,10 +103,9 @@ func (h *Handler) Update(c *gin.Context) {
 }
 
 func (h *Handler) Complete(c *gin.Context) {
-	user := c.MustGet("auth_user").(auth.SessionUser)
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid assessment id.")
+	user := auth.CurrentUser(c)
+	id, ok := httpx.ParamUUID(c, "id", "Invalid assessment id.")
+	if !ok {
 		return
 	}
 	a, err := h.svc.Complete(c.Request.Context(), user.ID, id)

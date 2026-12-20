@@ -49,9 +49,8 @@ func (h *Handler) ListProducts(c *gin.Context) {
 }
 
 func (h *Handler) GetProduct(c *gin.Context) {
-	id, err := uuid.Parse(c.Param("id"))
-	if err != nil {
-		httpx.BadRequest(c, "Invalid product id.")
+	id, ok := httpx.ParamUUID(c, "id", "Invalid product id.")
+	if !ok {
 		return
 	}
 	p, err := h.svc.GetProduct(c.Request.Context(), id)

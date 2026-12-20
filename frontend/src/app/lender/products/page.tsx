@@ -2,83 +2,16 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { ProductFields } from "@/components/product-fields";
 import { api } from "@/lib/api";
 import { useCountry } from "@/lib/country";
+import { emptyProductForm, productBody, productToForm, type Product } from "@/lib/products";
 import { formatRate } from "@/lib/rates";
 
 type LenderMe = { lender: { id: string; name: string; country_code: string }; email: string };
 
-type Product = {
-  id: string;
-  country_code: string;
-  currency_code: string;
-  lender_id: string;
-  lender_name: string;
-  name: string;
-  description: string;
-  mortgage_type: string;
-  min_loan_amount: number | null;
-  max_loan_amount: number | null;
-  min_income: number | null;
-  max_age: number | null;
-  max_tenor_years: number | null;
-  min_equity_pct: number | null;
-  interest_rate: number | null;
-  interest_rate_min: number | null;
-  interest_rate_max: number | null;
-  interest_rate_type: string;
-  processing_fee: number | null;
-  valuation_fee: number | null;
-  legal_fee: number | null;
-  status: string;
-  source?: string | null;
-  source_url?: string | null;
-  verification_status: string;
-};
-
-const TYPES = [
-  { value: "nhf", label: "NHF / housing scheme" },
-  { value: "mreif", label: "MREIF" },
-  { value: "commercial", label: "Commercial" },
-  { value: "scheme", label: "Other scheme" },
-  { value: "other", label: "Other" },
-];
-
-const emptyForm = {
-  name: "",
-  description: "",
-  mortgage_type: "commercial",
-  interest_rate: "",
-  interest_rate_min: "",
-  interest_rate_max: "",
-  interest_rate_type: "fixed",
-  min_loan_amount: "",
-  max_loan_amount: "",
-  min_income: "",
-  min_equity_pct: "",
-  max_tenor_years: "",
-  max_age: "",
-  processing_fee: "",
-  valuation_fee: "",
-  legal_fee: "",
-  status: "active",
-  source: "",
-  source_url: "",
-};
-
 const fieldClass =
   "w-full rounded-sm border border-[#1f4d6b]/20 bg-white px-3 py-2.5 outline-none ring-[#1f4d6b] focus:ring-2";
-
-function numOrNull(v: string): number | null {
-  const t = v.trim();
-  if (!t) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
-}
-
-function strNum(v: number | null | undefined) {
-  return v == null ? "" : String(v);
-}
 
 export default function LenderProductsPage() {
   const { money } = useCountry();
@@ -91,7 +24,7 @@ export default function LenderProductsPage() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState(emptyProductForm);
 
   const creating = editingId === "new";
   const editing = editingId && editingId !== "new" ? products.find((p) => p.id === editingId) : null;
@@ -122,40 +55,20 @@ export default function LenderProductsPage() {
 
   function closePanel() {
     setEditingId(null);
-    setForm(emptyForm);
+    setForm(emptyProductForm);
   }
 
   function openCreate() {
     setError("");
     setMessage("");
-    setForm(emptyForm);
+    setForm(emptyProductForm);
     setEditingId("new");
   }
 
   function openEdit(p: Product) {
     setError("");
     setMessage("");
-    setForm({
-      name: p.name,
-      description: p.description || "",
-      mortgage_type: p.mortgage_type,
-      interest_rate: strNum(p.interest_rate),
-      interest_rate_min: strNum(p.interest_rate_min),
-      interest_rate_max: strNum(p.interest_rate_max),
-      interest_rate_type: p.interest_rate_type || "fixed",
-      min_loan_amount: strNum(p.min_loan_amount),
-      max_loan_amount: strNum(p.max_loan_amount),
-      min_income: strNum(p.min_income),
-      min_equity_pct: strNum(p.min_equity_pct),
-      max_tenor_years: strNum(p.max_tenor_years),
-      max_age: strNum(p.max_age),
-      processing_fee: strNum(p.processing_fee),
-      valuation_fee: strNum(p.valuation_fee),
-      legal_fee: strNum(p.legal_fee),
-      status: p.status,
-      source: p.source || "",
-      source_url: p.source_url || "",
-    });
+    setForm(productToForm(p));
     setEditingId(p.id);
   }
 
@@ -164,28 +77,7 @@ export default function LenderProductsPage() {
     setError("");
     setMessage("");
     setBusy(true);
-    const body = {
-      name: form.name,
-      description: form.description,
-      mortgage_type: form.mortgage_type,
-      interest_rate: numOrNull(form.interest_rate),
-      interest_rate_min: numOrNull(form.interest_rate_min),
-      interest_rate_max: numOrNull(form.interest_rate_max),
-      interest_rate_type: form.interest_rate_type,
-      min_loan_amount: numOrNull(form.min_loan_amount),
-      max_loan_amount: numOrNull(form.max_loan_amount),
-      min_income: numOrNull(form.min_income),
-      min_equity_pct: numOrNull(form.min_equity_pct),
-      max_tenor_years: numOrNull(form.max_tenor_years),
-      max_age: numOrNull(form.max_age),
-      processing_fee: numOrNull(form.processing_fee),
-      valuation_fee: numOrNull(form.valuation_fee),
-      legal_fee: numOrNull(form.legal_fee),
-      status: form.status,
-      source: form.source,
-      source_url: form.source_url,
-      sync_rules: true,
-    };
+    const body = productBody(form);
     try {
       if (creating) {
         const d = await api<{ product: Product }>("/api/v1/lender/products", {
@@ -251,78 +143,12 @@ export default function LenderProductsPage() {
               Locked to {me?.lender.name} · {me?.lender.country_code || "—"}
             </p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm sm:col-span-2">
-                <span className="mb-1.5 block font-medium">Product name</span>
-                <input
-                  required
-                  minLength={2}
-                  value={form.name}
-                  onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  className={fieldClass}
-                />
-              </label>
-              <label className="block text-sm sm:col-span-2">
-                <span className="mb-1.5 block font-medium">Description</span>
-                <textarea
-                  rows={3}
-                  value={form.description}
-                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                  className={fieldClass}
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1.5 block font-medium">Type</span>
-                <select
-                  value={form.mortgage_type}
-                  onChange={(e) => setForm((f) => ({ ...f, mortgage_type: e.target.value }))}
-                  className={fieldClass}
-                >
-                  {TYPES.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1.5 block font-medium">Interest rate type</span>
-                <select
-                  value={form.interest_rate_type}
-                  onChange={(e) => setForm((f) => ({ ...f, interest_rate_type: e.target.value }))}
-                  className={fieldClass}
-                >
-                  <option value="fixed">Fixed</option>
-                  <option value="variable">Variable</option>
-                  <option value="negotiable">Negotiable</option>
-                </select>
-              </label>
-              <NumField label="Indicative rate % p.a." value={form.interest_rate} onChange={(v) => setForm((f) => ({ ...f, interest_rate: v }))} />
-              <NumField label="Min rate % p.a." value={form.interest_rate_min} onChange={(v) => setForm((f) => ({ ...f, interest_rate_min: v }))} />
-              <NumField label="Max rate % p.a." value={form.interest_rate_max} onChange={(v) => setForm((f) => ({ ...f, interest_rate_max: v }))} />
-              <NumField label="Min equity %" value={form.min_equity_pct} onChange={(v) => setForm((f) => ({ ...f, min_equity_pct: v }))} />
-              <NumField label="Min loan amount" value={form.min_loan_amount} onChange={(v) => setForm((f) => ({ ...f, min_loan_amount: v }))} />
-              <NumField label="Max loan amount" value={form.max_loan_amount} onChange={(v) => setForm((f) => ({ ...f, max_loan_amount: v }))} />
-              <NumField label="Min monthly income" value={form.min_income} onChange={(v) => setForm((f) => ({ ...f, min_income: v }))} />
-              <NumField label="Max tenor (years)" value={form.max_tenor_years} onChange={(v) => setForm((f) => ({ ...f, max_tenor_years: v }))} />
-              <NumField label="Max age at maturity" value={form.max_age} onChange={(v) => setForm((f) => ({ ...f, max_age: v }))} />
-              <NumField label="Processing fee" value={form.processing_fee} onChange={(v) => setForm((f) => ({ ...f, processing_fee: v }))} />
-              <NumField label="Valuation fee" value={form.valuation_fee} onChange={(v) => setForm((f) => ({ ...f, valuation_fee: v }))} />
-              <NumField label="Legal fee" value={form.legal_fee} onChange={(v) => setForm((f) => ({ ...f, legal_fee: v }))} />
-              <label className="block text-sm">
-                <span className="mb-1.5 block font-medium">Catalog status</span>
-                <select value={form.status} onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))} className={fieldClass}>
-                  <option value="active">Active (public)</option>
-                  <option value="inactive">Inactive (hidden)</option>
-                </select>
-              </label>
-              <label className="block text-sm">
-                <span className="mb-1.5 block font-medium">Source</span>
-                <input value={form.source} onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))} className={fieldClass} />
-              </label>
-              <label className="block text-sm sm:col-span-2">
-                <span className="mb-1.5 block font-medium">Source URL</span>
-                <input value={form.source_url} onChange={(e) => setForm((f) => ({ ...f, source_url: e.target.value }))} className={fieldClass} />
-              </label>
+              <ProductFields
+                form={form}
+                onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+                fieldClass={fieldClass}
+                wideSourceUrl
+              />
             </div>
             <div className="mt-6">
               <button
@@ -410,14 +236,5 @@ export default function LenderProductsPage() {
         )}
       </div>
     </div>
-  );
-}
-
-function NumField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="block text-sm">
-      <span className="mb-1.5 block font-medium">{label}</span>
-      <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} className={fieldClass} />
-    </label>
   );
 }

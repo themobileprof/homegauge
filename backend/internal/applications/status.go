@@ -18,6 +18,16 @@ var lenderWorkingStatuses = map[string]bool{
 	"ADDITIONAL_INFORMATION_REQUIRED": true,
 }
 
+// Cases a lender can see: everything from submission onwards.
+var lenderVisibleStatuses = []string{
+	"SUBMITTED_TO_LENDER",
+	"LENDER_REVIEW",
+	"ADDITIONAL_INFORMATION_REQUIRED",
+	"APPROVED",
+	"REJECTED",
+	"COMPLETED",
+}
+
 var allCaseStatuses = map[string]bool{
 	"NEW":                             true,
 	"ASSESSMENT_COMPLETED":            true,

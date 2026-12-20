@@ -155,7 +155,7 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 		httpx.BadRequest(c, "Unknown user.")
 		return
 	}
-	actor, ok := actor(c)
+	actor, ok := auth.LookupCurrentUser(c)
 	if !ok {
 		httpx.Unauthorized(c, "Please sign in.")
 		return
@@ -275,7 +275,7 @@ func (h *Handler) DeleteUser(c *gin.Context) {
 		httpx.BadRequest(c, "Unknown user.")
 		return
 	}
-	actor, ok := actor(c)
+	actor, ok := auth.LookupCurrentUser(c)
 	if !ok {
 		httpx.Unauthorized(c, "Please sign in.")
 		return
@@ -379,15 +379,6 @@ func wouldDropLastAdmin(existing *adminUser, nextRole, nextStatus string, deleti
 		return true
 	}
 	return nextRole != "ADMIN" || nextStatus != "active"
-}
-
-func actor(c *gin.Context) (auth.SessionUser, bool) {
-	raw, ok := c.Get("auth_user")
-	if !ok {
-		return auth.SessionUser{}, false
-	}
-	su, ok := raw.(auth.SessionUser)
-	return su, ok
 }
 
 func validRole(role string) bool {
