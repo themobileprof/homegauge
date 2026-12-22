@@ -121,3 +121,46 @@
 .lender-spine {
   background: linear-gradient(180deg, #3d6f8f, #1f4d6b);
 }
+
+/* Money slider: thick track filled up to the thumb, big thumb for thumbs. */
+.hg-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--leaf) var(--pct, 0%), var(--paper-2) var(--pct, 0%));
+  outline: none;
+}
+.hg-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid var(--leaf);
+  box-shadow: 0 4px 12px rgba(12, 31, 23, 0.25);
+  cursor: pointer;
+}
+.hg-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid var(--leaf);
+  box-shadow: 0 4px 12px rgba(12, 31, 23, 0.25);
+  cursor: pointer;
+}
+.hg-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px rgba(31, 107, 69, 0.2);
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

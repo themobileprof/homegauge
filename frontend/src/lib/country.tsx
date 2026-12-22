@@ -32,6 +32,10 @@ type CountryContextValue = {
   countryCode: string;
   setCountryCode: (code: string) => void;
   money: Money;
+  /** Short form for big headline numbers, e.g. ₦51.9m or ₦850k. */
+  short: Money;
+  /** Currency symbol alone, e.g. ₦. */
+  symbol: string;
   loading: boolean;
 };
 
@@ -62,6 +66,25 @@ export function formatMoney(
     currency,
     maximumFractionDigits: 0,
   }).format(n);
+}
+
+export function currencySymbol(currency = "NGN", locale = "en") {
+  const part = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+    .formatToParts(0)
+    .find((p) => p.type === "currency");
+  return part?.value || currency;
+}
+
+export function formatShortMoney(n: number | null | undefined, currency = "NGN", locale = "en") {
+  if (n == null || Number.isNaN(n)) return "—";
+  const sym = currencySymbol(currency, locale);
+  const abs = Math.abs(n);
+  const sign = n < 0 ? "-" : "";
+  const fmt = (v: number, unit: string) => `${sign}${sym}${Number(v.toFixed(v >= 100 ? 0 : 1))}${unit}`;
+  if (abs >= 1e9) return fmt(abs / 1e9, "bn");
+  if (abs >= 1e6) return fmt(abs / 1e6, "m");
+  if (abs >= 1e4) return fmt(abs / 1e3, "k");
+  return `${sign}${sym}${Math.round(abs).toLocaleString(locale)}`;
 }
 
 export function CountryProvider({ children }: { children: ReactNode }) {
@@ -121,9 +144,17 @@ export function CountryProvider({ children }: { children: ReactNode }) {
     [country],
   );
 
+  const short = useCallback(
+    (n: number | null | undefined) =>
+      formatShortMoney(n, country?.currency_code || "NGN", country?.locale || "en"),
+    [country],
+  );
+
+  const symbol = useMemo(() => currencySymbol(country?.currency_code || "NGN", country?.locale || "en"), [country]);
+
   const value = useMemo(
-    () => ({ countries, country, countryCode, setCountryCode, money, loading }),
-    [countries, country, countryCode, setCountryCode, money, loading],
+    () => ({ countries, country, countryCode, setCountryCode, money, short, symbol, loading }),
+    [countries, country, countryCode, setCountryCode, money, short, symbol, loading],
   );
 
   return <CountryContext.Provider value={value}>{children}</CountryContext.Provider>;

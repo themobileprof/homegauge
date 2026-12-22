@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Icon, type IconName } from "@/components/ui/icons";
+import { Card, LinkButton, Pill, Ring, type PillTone } from "@/components/ui/kit";
 import { api, apiBase } from "@/lib/api";
-import { buyerStatusLabel, documentStatusLabel } from "@/lib/cases";
 
 type Item = {
   document_type_code: string;
@@ -16,53 +17,68 @@ type Item = {
   review_notes?: string;
 };
 
-type Application = {
-  id: string;
-  status: string;
-  next_action_text: string;
-  assigned_advisor_name?: string;
+const categoryIcon: Record<string, IconName> = {
+  identity: "user",
+  income: "wallet",
+  property: "home",
+  banking: "bank",
 };
+
+function statusBadge(status: string): { label: string; tone: PillTone; icon: IconName } {
+  switch (status) {
+    case "accepted":
+      return { label: "Approved", tone: "good", icon: "checkCircle" };
+    case "uploaded":
+    case "under_review":
+      return { label: "Being checked", tone: "info", icon: "clock" };
+    case "requires_replacement":
+    case "rejected":
+      return { label: "New copy needed", tone: "bad", icon: "alert" };
+    case "expired":
+      return { label: "Expired", tone: "bad", icon: "alert" };
+    default:
+      return { label: "To upload", tone: "muted", icon: "upload" };
+  }
+}
 
 export default function DocumentsPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [appID, setAppID] = useState("");
-  const [file, setFile] = useState<Application | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
+  const [justUploaded, setJustUploaded] = useState("");
 
   async function load() {
-    const [data, mine] = await Promise.all([
-      api<{ application_id: string; items: Item[] }>("/api/v1/documents/checklist"),
-      api<{ application: Application }>("/api/v1/applications/me").catch(() => null),
-    ]);
+    const data = await api<{ application_id: string; items: Item[] }>("/api/v1/documents/checklist");
     setAppID(data.application_id);
     setItems(data.items || []);
-    setFile(mine?.application || null);
   }
 
   useEffect(() => {
-    load().catch((e) => setError(e.message));
+    // No checklist yet (no check or loan chosen) shows the friendly empty state below.
+    load()
+      .catch(() => setAppID(""))
+      .finally(() => setLoaded(true));
   }, []);
 
   async function onUpload(code: string, fileObj: File | null) {
     if (!fileObj || !appID) return;
+    if (fileObj.size > 10 * 1024 * 1024) {
+      setError("That file is over 10MB. Try a smaller photo or PDF.");
+      return;
+    }
     setBusy(code);
     setError("");
-    setMessage("");
     try {
       const fd = new FormData();
       fd.append("application_id", appID);
       fd.append("document_type_code", code);
       fd.append("file", fileObj);
-      const res = await fetch(`${apiBase}/api/v1/documents/upload`, {
-        method: "POST",
-        credentials: "include",
-        body: fd,
-      });
-      const data = await res.json();
+      const res = await fetch(`${apiBase}/api/v1/documents/upload`, { method: "POST", credentials: "include", body: fd });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Upload failed");
-      setMessage(`${fileObj.name} uploaded.`);
+      setJustUploaded(code);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
@@ -72,80 +88,141 @@ export default function DocumentsPage() {
   }
 
   const required = items.filter((i) => i.required);
-  const accepted = required.filter((i) => i.status === "accepted").length;
-  const sentBack = items.filter((i) => i.status === "requires_replacement" || i.status === "rejected");
+  const done = required.filter((i) => i.status !== "not_started").length;
+  const approved = required.filter((i) => i.status === "accepted").length;
+  const pct = required.length ? (done / required.length) * 100 : 0;
+
+  // Papers about you can go in today; papers about the home come once you've found one.
+  const now = items.filter((i) => i.category !== "property");
+  const later = items.filter((i) => i.category === "property");
+  const fixFirst = (list: Item[]) =>
+    [...list].sort((a, b) => rank(a) - rank(b) || Number(b.required) - Number(a.required));
+
+  if (loaded && !appID && !error) {
+    return (
+      <div className="mx-auto max-w-lg px-5 py-16 text-center">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-leaf/10 text-leaf">
+          <Icon name="doc" size={32} />
+        </span>
+        <h1 className="mt-5 font-[family-name:var(--font-display)] text-2xl font-semibold">Your checklist comes after your check</h1>
+        <p className="mt-2 text-muted">Pick a loan and we&apos;ll show exactly which papers it needs.</p>
+        <LinkButton href="/app/assessment" size="lg" className="mt-6" iconRight="arrowRight">
+          Start my check
+        </LinkButton>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
-      <Link href="/app" className="text-sm font-semibold text-leaf">
-        ← Journey
+    <div className="mx-auto max-w-2xl px-5 pb-28 pt-5">
+      <Link href="/app" className="inline-flex items-center gap-1 text-sm font-semibold text-leaf">
+        <Icon name="arrowLeft" size={16} /> My plan
       </Link>
-      <div className="mt-4 flex items-start justify-between gap-4">
+
+      <Card className="mt-4 flex items-center gap-5">
+        <Ring value={pct} size={96} stroke={10}>
+          <span className="font-[family-name:var(--font-display)] text-2xl font-semibold">
+            {done}/{required.length || items.length}
+          </span>
+        </Ring>
         <div>
-          <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">Your documents</h1>
-          <p className="mt-2 text-sm text-muted">
-            Upload PDF, JPG, or PNG (max 10MB). If your advisor sends something back, the reason appears on that item.
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-tight">My papers</h1>
+          <p className="mt-1 text-sm text-muted">
+            {approved} approved · photo or PDF, up to 10MB
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() =>
-            api("/api/v1/applications/request-advisor", { method: "POST" })
-              .then(() => setMessage("Advisor requested. They will review your file."))
-              .catch((e) => setError(e.message))
-          }
-          className="shrink-0 rounded-md border border-[color:var(--line)] px-3 py-2 text-sm font-semibold"
-        >
-          Request advisor
-        </button>
-      </div>
+      </Card>
 
-      {file && (
-        <p className="mt-4 text-sm">
-          <span className="font-semibold text-leaf">{buyerStatusLabel(file.status)}</span>
-          {file.next_action_text ? <span className="text-muted"> — {file.next_action_text}</span> : null}
+      {error && (
+        <p role="alert" className="mt-4 rounded-2xl bg-[color:var(--danger)]/10 px-4 py-3 text-sm font-medium text-[color:var(--danger)]">
+          {error}
         </p>
       )}
-      <p className="mt-2 text-sm font-semibold text-leaf">
-        {accepted} of {required.length || items.length} required accepted
-        {sentBack.length ? ` · ${sentBack.length} to replace` : ""}
-      </p>
 
-      {error && <p className="mt-4 text-sm text-[color:var(--danger)]">{error}</p>}
-      {message && <p className="mt-4 text-sm text-leaf">{message}</p>}
+      {!loaded && <div className="mt-6 h-40 animate-pulse rounded-3xl bg-white/70" />}
 
-      <ul className="mt-8 space-y-4">
-        {items.map((item) => (
-          <li key={item.document_type_code} className="rounded-xl border border-[color:var(--line)] bg-white/70 p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{item.category}</p>
-                <h2 className="text-lg font-semibold">
-                  {item.label}
-                  {item.required ? "" : " (optional)"}
-                </h2>
-                {item.instructions && <p className="mt-1 text-sm text-muted">{item.instructions}</p>}
-                <p className="mt-2 text-xs font-semibold">{documentStatusLabel(item.status)}</p>
-                {item.review_notes && (item.status === "requires_replacement" || item.status === "rejected") && (
-                  <p className="mt-2 rounded-md bg-[color:var(--danger)]/8 px-3 py-2 text-sm">
-                    {item.review_notes}
-                  </p>
-                )}
-              </div>
-              <label className="cursor-pointer rounded-md bg-leaf px-3 py-2 text-sm font-semibold text-white hover:bg-leaf-deep">
-                {busy === item.document_type_code ? "Uploading…" : item.status === "not_started" ? "Upload" : "Replace"}
-                <input
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                  className="hidden"
-                  disabled={busy === item.document_type_code}
-                  onChange={(e) => onUpload(item.document_type_code, e.target.files?.[0] || null)}
-                />
-              </label>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {now.length > 0 && (
+        <Group title="About you" sub="Upload these now" icon="user">
+          {fixFirst(now).map((i) => (
+            <DocRow key={i.document_type_code} item={i} busy={busy === i.document_type_code} fresh={justUploaded === i.document_type_code} onUpload={onUpload} />
+          ))}
+        </Group>
+      )}
+
+      {later.length > 0 && (
+        <Group title="About the home" sub="Once you've found a place — the seller gives you these" icon="home">
+          {fixFirst(later).map((i) => (
+            <DocRow key={i.document_type_code} item={i} busy={busy === i.document_type_code} fresh={justUploaded === i.document_type_code} onUpload={onUpload} />
+          ))}
+        </Group>
+      )}
     </div>
+  );
+}
+
+function rank(i: Item) {
+  if (i.status === "requires_replacement" || i.status === "rejected" || i.status === "expired") return 0;
+  if (i.status === "not_started") return 1;
+  if (i.status === "accepted") return 3;
+  return 2;
+}
+
+function Group({ title, sub, icon, children }: { title: string; sub: string; icon: IconName; children: React.ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <Icon name={icon} className="text-leaf" /> {title}
+      </h2>
+      <p className="text-sm text-muted">{sub}</p>
+      <div className="mt-3 space-y-3">{children}</div>
+    </section>
+  );
+}
+
+function DocRow({ item, busy, fresh, onUpload }: { item: Item; busy: boolean; fresh: boolean; onUpload: (code: string, f: File | null) => void }) {
+  const badge = statusBadge(item.status);
+  const needsFile = item.status === "not_started" || badge.tone === "bad";
+  const icon = categoryIcon[item.category] || "doc";
+  return (
+    <Card className={`p-4 ${badge.tone === "bad" ? "border-[color:var(--danger)]/30" : ""} ${fresh ? "ring-2 ring-leaf/30" : ""}`}>
+      <div className="flex items-start gap-3">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${item.status === "accepted" ? "bg-leaf text-white" : "bg-paper-2 text-ink-soft"}`}>
+          <Icon name={item.status === "accepted" ? "check" : icon} size={22} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold leading-tight">{item.label}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <Pill tone={badge.tone} icon={badge.icon}>
+              {badge.label}
+            </Pill>
+            {!item.required && <span className="text-xs font-semibold text-muted">Optional</span>}
+          </div>
+        </div>
+      </div>
+      {item.review_notes && badge.tone === "bad" && <p className="mt-3 rounded-2xl bg-[color:var(--danger)]/8 px-3 py-2 text-sm">{item.review_notes}</p>}
+      {item.instructions && (
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer list-none font-semibold text-leaf marker:content-none">What counts?</summary>
+          <p className="mt-1 text-muted">{item.instructions}</p>
+        </details>
+      )}
+      {item.status !== "accepted" && (
+        <label
+          className={`mt-3 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition active:scale-[0.98] ${
+            needsFile ? "bg-leaf text-white hover:bg-leaf-deep" : "border border-[color:var(--line)] bg-white text-ink"
+          } ${busy ? "pointer-events-none opacity-60" : ""}`}
+        >
+          <Icon name={busy ? "clock" : "upload"} size={18} />
+          {busy ? "Uploading…" : needsFile ? "Upload photo or PDF" : "Replace file"}
+          <input
+            type="file"
+            accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            className="hidden"
+            disabled={busy}
+            onChange={(e) => onUpload(item.document_type_code, e.target.files?.[0] || null)}
+          />
+        </label>
+      )}
+    </Card>
   );
 }

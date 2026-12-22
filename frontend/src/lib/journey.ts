@@ -229,3 +229,73 @@ export type FundingSnapshot = {
   all_settled: boolean;
   preferred_product_name?: string;
 };
+
+/** Short labels and icons for the buyer's four-step path. */
+export const BUYER_PATH: Record<JourneyPhaseId, { title: string; icon: "checkCircle" | "doc" | "coins" | "key" }> = {
+  qualify: { title: "Check", icon: "checkCircle" },
+  get_ready: { title: "Papers", icon: "doc" },
+  fund_settle: { title: "Fees", icon: "coins" },
+  submit: { title: "Bank", icon: "key" },
+};
+
+export type BuyerNextStep = {
+  icon: "calculator" | "bank" | "alert" | "upload" | "coins" | "user" | "key" | "clock";
+  title: string;
+  sub: string;
+  href?: string;
+  cta?: string;
+};
+
+/**
+ * The one thing a buyer should do next. The dashboard shows only this as a
+ * call to action, so a beginner never has to work out what comes next.
+ */
+export function buyerNextStep(
+  input: JourneyInput & { assessmentId?: string | null; lenderName?: string | null; uploadedRequiredDocs?: number },
+): BuyerNextStep {
+  const status = input.caseStatus || "";
+  if (!input.assessmentCompleted) {
+    return { icon: "calculator", title: "See what you can afford", sub: "2 minutes. Tap your answers.", href: "/app/assessment", cta: "Start my check" };
+  }
+  if (["SUBMITTED_TO_LENDER", "LENDER_REVIEW"].includes(status)) {
+    return {
+      icon: "key",
+      title: `Your file is with ${input.lenderName || "the lender"}`,
+      sub: "They're reviewing it. We'll show anything they need here.",
+    };
+  }
+  if (["APPROVED", "REJECTED", "COMPLETED", "CANCELLED"].includes(status)) {
+    return { icon: "user", title: "Your lender has decided", sub: "Your advisor will talk you through the next step." };
+  }
+  if (!input.preferredProductId) {
+    return input.hasLikelyProduct
+      ? { icon: "bank", title: "Pick your loan", sub: "We found loans that could fit you.", href: input.assessmentId ? `/app/assessment/${input.assessmentId}/results` : "/app/assessment", cta: "See my matches" }
+      : { icon: "calculator", title: "Let's find a path", sub: "No fit yet. Update your answers or see what to work on.", href: input.assessmentId ? `/app/assessment/${input.assessmentId}/results` : "/app/assessment", cta: "See my results" };
+  }
+  if (input.sentBackDocs > 0) {
+    return {
+      icon: "alert",
+      title: `Fix ${input.sentBackDocs} paper${input.sentBackDocs === 1 ? "" : "s"}`,
+      sub: "Your advisor asked for a new copy.",
+      href: "/app/documents",
+      cta: "Fix now",
+    };
+  }
+  const uploaded = input.uploadedRequiredDocs ?? input.acceptedRequiredDocs;
+  if (input.requiredDocs === 0 || uploaded < input.requiredDocs) {
+    return {
+      icon: "upload",
+      title: "Upload your papers",
+      sub: input.requiredDocs ? `${uploaded} of ${input.requiredDocs} uploaded` : "A short checklist for your loan.",
+      href: "/app/documents",
+      cta: "Open checklist",
+    };
+  }
+  if (input.acceptedRequiredDocs < input.requiredDocs) {
+    return { icon: "clock", title: "Your advisor is checking your papers", sub: "Usually 1–2 working days. We'll flag anything to fix.", href: "/app/documents", cta: "View papers" };
+  }
+  if (input.fundingEnabled && !input.fundingSettled) {
+    return { icon: "coins", title: "Pay your setup fees", sub: "Valuation and legal fees, before the bank pays out.", href: "/app/funding", cta: "See fees" };
+  }
+  return { icon: "clock", title: "Your advisor is preparing your file", sub: "Nothing to do right now. We'll tell you when it goes to the bank." };
+}

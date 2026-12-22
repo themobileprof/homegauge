@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BuyerBasics } from "@/components/buyer-basics";
 import { roleLabel, useAuth, type Role } from "@/lib/auth";
 
 type Guide = { title: string; body: string };
@@ -216,6 +217,9 @@ export default function LearnPage() {
   const pack = guideForRole(user?.role);
   const theme = themeClass[pack.theme];
   const roleName = user ? roleLabel(user.role) : null;
+
+  // Buyers and visitors get the visual basics; staff keep their working guides.
+  if (!loading && (pack.theme === "public" || pack.theme === "buyer")) return <BuyerBasics />;
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-12">

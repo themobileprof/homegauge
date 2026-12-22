@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Source_Sans_3 } from "next/font/google";
 import { CountryProvider } from "@/lib/country";
 import { AuthProvider } from "@/lib/auth";
+import { BuyerTabs } from "@/components/buyer-tabs";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({
           <CountryProvider>
             <SiteHeader />
             {children}
+            <BuyerTabs />
           </CountryProvider>
         </AuthProvider>
       </body>

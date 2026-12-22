@@ -1,22 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { FormEvent, Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AuthInput, AuthShell, safeNext } from "@/components/auth-shell";
+import { Button } from "@/components/ui/kit";
 import { apiBase } from "@/lib/api";
 import { homeForRole, useAuth, type Role } from "@/lib/auth";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const { user, loading, refresh } = useAuth();
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
 
-  useEffect(() => {
-    if (!loading && user) router.replace(homeForRole(user.role));
-  }, [loading, user, router]);
+function LoginForm() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { user, loading, refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Buyers go back to where they were heading; staff always land in their own workspace.
+  const destination = (role: Role) => (role === "CUSTOMER" ? safeNext(params.get("next"), "/app") : homeForRole(role));
+
+  useEffect(() => {
+    if (!loading && user) router.replace(destination(user.role));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once the session is known
+  }, [loading, user]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -36,57 +51,34 @@ export default function LoginPage() {
       }
       const role = (data.user?.role || "CUSTOMER") as Role;
       await refresh();
-      router.push(homeForRole(role));
+      router.push(destination(role));
     } catch {
-      setError("Could not reach the server. Is the API running?");
+      setError("Could not reach HomeGauge. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-md flex-col justify-center px-5 py-12">
-      <h1 className="font-[family-name:var(--font-display)] text-3xl font-semibold">Sign in</h1>
-      <p className="mt-2 text-sm text-muted">Use your HomeGauge account. Staff are sent to their own workspace.</p>
-      <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
-        <label className="block text-sm">
-          <span className="mb-1.5 block font-medium">Email</span>
-          <input
-            required
-            type="text"
-            inputMode="email"
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-[color:var(--line)] bg-white px-3 py-2.5 outline-none ring-leaf focus:ring-2"
-          />
-        </label>
-        <label className="block text-sm">
-          <span className="mb-1.5 block font-medium">Password</span>
-          <input
-            required
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-[color:var(--line)] bg-white px-3 py-2.5 outline-none ring-leaf focus:ring-2"
-          />
-        </label>
-        {error && <p className="text-sm text-[color:var(--danger)]">{error}</p>}
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-md bg-leaf py-3 text-sm font-semibold text-white hover:bg-leaf-deep disabled:opacity-60"
-        >
+    <AuthShell title="Welcome back" subtitle="Pick up your home plan where you left it.">
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <AuthInput label="Email" icon="mail" inputMode="email" value={email} onChange={setEmail} autoComplete="username" />
+        <AuthInput label="Password" icon="lock" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
+        {error && (
+          <p role="alert" className="rounded-2xl bg-[color:var(--danger)]/10 px-4 py-3 text-sm font-medium text-[color:var(--danger)]">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" block disabled={busy} iconRight="arrowRight">
           {busy ? "Signing in…" : "Sign in"}
-        </button>
+        </Button>
       </form>
-      <p className="mt-6 text-sm text-muted">
+      <p className="mt-6 text-center text-sm text-muted">
         New here?{" "}
         <Link href="/register" className="font-semibold text-leaf">
-          Create an account
+          Start your home plan
         </Link>
       </p>
-    </div>
+    </AuthShell>
   );
 }

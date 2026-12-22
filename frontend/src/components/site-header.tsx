@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { Icon } from "@/components/ui/icons";
 import { CountrySwitcher } from "@/lib/country";
 import { homeForRole, roleLabel, useAuth, type Role } from "@/lib/auth";
 
@@ -34,18 +35,17 @@ function itemsForRole(role?: Role | null): NavItem[] {
   }
   if (role === "CUSTOMER") {
     return [
-      { href: "/app", label: "Dashboard" },
-      { href: "/app/assessment", label: "Eligibility" },
-      { href: "/app/documents", label: "Documents" },
-      { href: "/mortgages", label: "Options" },
-      { href: "/calculator", label: "Calculator" },
+      { href: "/app", label: "My plan" },
+      { href: "/app/documents", label: "Papers" },
+      { href: "/app/funding", label: "Fees" },
+      { href: "/mortgages", label: "Loan options" },
       { href: "/learn", label: "Learn" },
     ];
   }
   return [
     { href: "/#how", label: "How it works" },
+    { href: "/mortgages", label: "Loan options" },
     { href: "/calculator", label: "Calculator" },
-    { href: "/mortgages", label: "Mortgage options" },
     { href: "/learn", label: "Learn" },
   ];
 }
@@ -60,7 +60,7 @@ function workspaceFromPath(pathname: string, role?: Role | null): Role | "PUBLIC
 
 const workspaceTheme: Record<string, { bar: string; badge: string; label: string }> = {
   PUBLIC: { bar: "border-[color:var(--line)] bg-white/70", badge: "", label: "" },
-  CUSTOMER: { bar: "border-leaf/20 bg-[#f4faf6]", badge: "bg-leaf text-white", label: "Homebuyer workspace" },
+  CUSTOMER: { bar: "border-leaf/20 bg-white/80", badge: "", label: "" },
   ADVISOR: { bar: "border-gold/40 bg-[#f7f4ea]", badge: "bg-[#8a6d28] text-white", label: "Advisor workspace" },
   ADMIN: { bar: "border-ink/20 bg-[#0c1f17] text-paper", badge: "bg-gold text-ink", label: "Admin console" },
   LENDER_USER: { bar: "border-[#1f4d6b]/25 bg-[#eef5f8]", badge: "bg-[#1f4d6b] text-white", label: "Lender portal" },
@@ -133,20 +133,20 @@ export function SiteHeader() {
                 <Link href="/login" className={`text-sm font-semibold ${isAdminChrome ? "text-paper/80" : "text-ink-soft"}`}>
                   Sign in
                 </Link>
-                <Link href="/register" className="rounded-md bg-leaf px-3 py-2 text-sm font-semibold text-white hover:bg-leaf-deep">
-                  Get started
+                <Link href="/register" className="rounded-xl bg-leaf px-3.5 py-2 text-sm font-semibold text-white hover:bg-leaf-deep">
+                  Start free
                 </Link>
               </>
             )
           )}
           <button
             type="button"
-            className={`rounded-md px-2 py-1.5 text-sm font-semibold md:hidden ${isAdminChrome ? "border border-paper/25" : "border border-[color:var(--line)]"}`}
+            className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-semibold md:hidden ${isAdminChrome ? "border border-paper/25" : "border border-[color:var(--line)]"}`}
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label="Open menu"
           >
-            Menu
+            <Icon name={open ? "x" : "menu"} />
           </button>
         </div>
       </div>

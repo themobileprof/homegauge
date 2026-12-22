@@ -11,6 +11,7 @@ import (
 	"github.com/homegauge/homegauge/backend/internal/ai"
 	"github.com/homegauge/homegauge/backend/internal/applications"
 	"github.com/homegauge/homegauge/backend/internal/auth"
+	"github.com/homegauge/homegauge/backend/internal/budget"
 	"github.com/homegauge/homegauge/backend/internal/calculator"
 	"github.com/homegauge/homegauge/backend/internal/config"
 	"github.com/homegauge/homegauge/backend/internal/countries"
@@ -112,6 +113,7 @@ func main() {
 	authHandler.RegisterAuthenticated(api.Group("/auth", middleware.Authenticate(authSvc)))
 	calculator.NewHandler().RegisterRoutes(api.Group("/calculator"))
 	countryHandler.RegisterRoutes(api)
+	budget.NewHandler(mortgageSvc, countrySvc, cfg.DefaultITIPct).RegisterRoutes(api)
 	mortgageHandler.RegisterRoutes(api)
 	docHandler.RegisterPublicSigned(api)
 	fundingHandler.RegisterPublic(api)
