@@ -69,7 +69,7 @@ func (h *Handler) syncDerivedRules(ctx context.Context, productID string, in pro
 			field, op, valType, val, severity, msg string
 			sort                                   int
 		}{
-			{"employment_type", "in", "list", `["salaried","civil_servant"]`, "hard", "HomeGauge’s automated review currently supports salary-account workers.", 20},
+			{"employment_type", "in", "list", `["salaried","civil_servant"]`, "hard", "HomeOwners’s automated review currently supports salary-account workers.", 20},
 			{"salary_months", "gte", "number", "6", "hard", "We look for about 6 months of clear salary credits on one account.", 21},
 			{"iti_pct", "lte", "number", "35", "soft", "Keeping repayments near or below {value}% of income improves fit.", 22},
 		}

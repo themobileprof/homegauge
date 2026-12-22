@@ -42,9 +42,17 @@ type Service struct {
 	funding FundingSyncer
 }
 
-// FundingSyncer creates/updates pre-disbursement obligations when a product is chosen.
+// FundingSyncer creates/updates pre-disbursement obligations when a product is
+// chosen, and adds HomeOwners service charges at set moments of the journey.
 type FundingSyncer interface {
 	SyncObligations(ctx context.Context, appID, productID uuid.UUID) error
+	ChargeFor(ctx context.Context, appID uuid.UUID, when string) error
+}
+
+// Statuses that add service charges, and the moment name each one maps to.
+var chargeMoments = map[string]string{
+	"SUBMITTED_TO_LENDER": "submitted_to_lender",
+	"APPROVED":            "offer",
 }
 
 func NewService(db *sql.DB) *Service { return &Service{db: db} }
@@ -96,6 +104,9 @@ func (s *Service) RequestAdvisor(ctx context.Context, userID uuid.UUID) (*Applic
 	`, app.ID, userID)
 
 	_ = s.createProgrammaticSuggestions(ctx, app)
+	if s.funding != nil {
+		_ = s.funding.ChargeFor(ctx, app.ID, "advisor_requested")
+	}
 	return s.GetByID(ctx, app.ID)
 }
 
@@ -171,6 +182,9 @@ func (s *Service) UpdateStatus(ctx context.Context, actorID, appID uuid.UUID, st
 		INSERT INTO application_events (application_id, actor_id, event_type, from_status, to_status, payload)
 		VALUES ($1,$2,'status_changed',$3,$4,'{}')
 	`, appID, actorID, from, status)
+	if when, ok := chargeMoments[status]; ok && from != status && s.funding != nil {
+		_ = s.funding.ChargeFor(ctx, appID, when)
+	}
 	return s.GetByID(ctx, appID)
 }
 

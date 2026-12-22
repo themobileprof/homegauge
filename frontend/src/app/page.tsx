@@ -25,7 +25,7 @@ const faqs = [
   { q: "Can I really buy a home on my salary?", a: "Often, yes. A mortgage spreads the price over 15–30 years, so you pay monthly instead of saving the full amount. You usually need a deposit of 10–25% first." },
   { q: "What is NHF?", a: "The National Housing Fund. If 2.5% of your salary goes to NHF for 6+ months, you can borrow at about 6% a year — far cheaper than most bank loans." },
   { q: "What do I need to start?", a: "A salaried job and about 6 months of salary paid into one bank account. That's it to begin." },
-  { q: "Is HomeGauge a bank?", a: "No. We help you get ready and match you to lenders. Only a licensed lender can approve a mortgage." },
+  { q: "Is HomeOwners a bank?", a: "No. We help you get ready and match you to lenders. Only a licensed lender can approve a mortgage." },
 ];
 
 export default function HomePage() {
@@ -142,7 +142,7 @@ export default function HomePage() {
       </section>
 
       <footer className="border-t border-[color:var(--line)] py-8 text-center text-sm text-muted">
-        HomeGauge is not a bank or lender. Estimates only. ·{" "}
+        HomeOwners is not a bank or lender. Estimates only. ·{" "}
         <Link href="/mortgages" className="font-semibold text-leaf">
           All loan options
         </Link>

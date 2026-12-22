@@ -53,7 +53,7 @@ function LoginForm() {
       await refresh();
       router.push(destination(role));
     } catch {
-      setError("Could not reach HomeGauge. Check your connection and try again.");
+      setError("Could not reach HomeOwners. Check your connection and try again.");
     } finally {
       setBusy(false);
     }

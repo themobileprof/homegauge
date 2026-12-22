@@ -27,7 +27,7 @@ export function LenderDesk({
   return (
     <div className="mt-6">
       <p className="text-sm leading-relaxed text-muted">
-        Point this file at a product. If that lender has a HomeGauge account, they update their own pipeline after you submit.
+        Point this file at a product. If that lender has a HomeOwners account, they update their own pipeline after you submit.
         If they do not, you are the liaison — record what they tell you here so the buyer can see it.
       </p>
 
@@ -38,7 +38,7 @@ export function LenderDesk({
           <p className="mt-2">
             {hasPortal
               ? "This lender has a portal. After you submit, they can mark review or ask for more information themselves. You can still record a phone or email update."
-              : "This lender has not taken up a HomeGauge account. You record their updates on this file."}
+              : "This lender has not taken up a HomeOwners account. You record their updates on this file."}
           </p>
         </div>
       ) : (

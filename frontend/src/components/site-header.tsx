@@ -15,6 +15,7 @@ function itemsForRole(role?: Role | null): NavItem[] {
       { href: "/admin", label: "Overview" },
       { href: "/admin/users", label: "Users" },
       { href: "/admin/products", label: "Products" },
+      { href: "/admin/prices", label: "Prices" },
       { href: "/admin/cases", label: "Cases" },
       { href: "/admin/reports", label: "Reports" },
     ];
@@ -45,6 +46,7 @@ function itemsForRole(role?: Role | null): NavItem[] {
   return [
     { href: "/#how", label: "How it works" },
     { href: "/mortgages", label: "Loan options" },
+    { href: "/pricing", label: "Prices" },
     { href: "/calculator", label: "Calculator" },
     { href: "/learn", label: "Learn" },
   ];
@@ -87,7 +89,7 @@ export function SiteHeader() {
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-3 md:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <Link href={user ? homeForRole(user.role) : "/"} className="shrink-0 font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight">
-            Home<span className={isAdminChrome ? "text-gold" : "text-leaf"}>Gauge</span>
+            Home<span className={isAdminChrome ? "text-gold" : "text-leaf"}>Owners</span>
           </Link>
           {theme.label && (
             <span className={`hidden rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide sm:inline ${theme.badge}`}>

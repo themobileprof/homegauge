@@ -1,4 +1,4 @@
-# HomeGauge local run. API must start from this directory so .env loads.
+# HomeOwners local run. API must start from this directory so .env loads.
 .DEFAULT_GOAL := help
 
 ROOT     := $(CURDIR)
@@ -15,7 +15,7 @@ WEB_URL  := http://127.0.0.1:3000
 .PHONY: help start stop restart status seed build logs start-api start-web stop-api stop-web fix-swc deploy
 
 help:
-	@echo "HomeGauge"
+	@echo "HomeOwners"
 	@echo "  make start     build API if needed, start API + web in the background"
 	@echo "  make stop      stop API + web"
 	@echo "  make restart   stop then start"

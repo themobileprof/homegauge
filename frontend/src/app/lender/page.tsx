@@ -61,8 +61,8 @@ export default function LenderHomePage() {
           {me?.lender.name || "Referral pipeline"}
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-          HomeGauge-prepared files submitted to your products. Record that you are reviewing, or ask for more information.
-          A recorded outcome here is still not a bank approval on HomeGauge — admin records the top-level case status.
+          HomeOwners-prepared files submitted to your products. Record that you are reviewing, or ask for more information.
+          A recorded outcome here is still not a bank approval on HomeOwners — admin records the top-level case status.
         </p>
         <p className="mt-4">
           <Link href="/lender/products" className="text-sm font-semibold text-[#1f4d6b] hover:underline">

@@ -53,6 +53,9 @@ export default function AdminHomePage() {
           <Link href="/admin/approvals" className="rounded-md border border-[color:var(--line)] px-4 py-2.5 text-sm font-semibold">
             Approvals ({data?.ready_for_approval ?? 0})
           </Link>
+          <Link href="/admin/prices" className="rounded-md border border-[color:var(--line)] px-4 py-2.5 text-sm font-semibold">
+            Service prices
+          </Link>
         </div>
       </section>
       <section className="mt-8 max-w-xl rounded-xl border border-[color:var(--line)] bg-white/80 p-6">

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the HomeGauge Next.js standalone server. Reads runtime config from ./.env
+# Start the HomeOwners Next.js standalone server. Reads runtime config from ./.env
 # pm2 manages restarts; this script just execs node server.js
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -39,7 +39,7 @@ func main() {
 	if err := seedLendersAndProducts(ctx, sqlDB); err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("HomeGauge seed complete")
+	fmt.Println("HomeOwners seed complete")
 }
 
 func seedDocumentTypes(ctx context.Context, db *sql.DB) error {
@@ -106,7 +106,7 @@ func seedSettings(ctx context.Context, db *sql.DB) error {
 }
 
 func seedDisclaimers(ctx context.Context, db *sql.DB) error {
-	body := `HomeGauge is not a bank or lender. Eligibility results are educational estimates based on information you provide and publicly stated product criteria. Only a licensed lender can approve a mortgage.`
+	body := `HomeOwners is not a bank or lender. Eligibility results are educational estimates based on information you provide and publicly stated product criteria. Only a licensed lender can approve a mortgage.`
 	_, err := db.ExecContext(ctx, `
 		INSERT INTO legal_disclaimers (key, body, updated_at)
 		VALUES ('eligibility_general', $1, NOW())
@@ -120,10 +120,10 @@ func seedUsers(ctx context.Context, db *sql.DB) error {
 		email, password, role, name string
 	}
 	users := []u{
-		{"admin@homegauge.local", "ChangeMeAdmin1!", "ADMIN", "HomeGauge Admin"},
-		{"advisor@homegauge.local", "ChangeMeAdvisor1!", "ADVISOR", "HomeGauge Advisor"},
+		{"admin@homegauge.local", "ChangeMeAdmin1!", "ADMIN", "HomeOwners Admin"},
+		{"advisor@homegauge.local", "ChangeMeAdvisor1!", "ADVISOR", "HomeOwners Advisor"},
 		{"demo@homegauge.local", "ChangeMeDemo1!", "CUSTOMER", "Demo Customer"},
-		{"lender@homegauge.local", "ChangeMeLender1!", "LENDER_USER", "HomeGauge Lender"},
+		{"lender@homegauge.local", "ChangeMeLender1!", "LENDER_USER", "HomeOwners Lender"},
 	}
 	for _, u := range users {
 		hash, err := bcrypt.GenerateFromPassword([]byte(u.password), bcrypt.DefaultCost)

@@ -1,4 +1,4 @@
-# HomeGauge
+# HomeOwners
 
 Mortgage enablement platform — understand options in your market, check salary-account eligibility, estimate affordability, prepare documents, and get guided help. Not a bank. Not a property marketplace.
 

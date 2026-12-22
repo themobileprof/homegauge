@@ -18,9 +18,9 @@ type RoleGuide = {
 
 const publicGuide: RoleGuide = {
   eyebrow: "For first-time homebuyers",
-  title: "How HomeGauge works before a bank decides",
+  title: "How HomeOwners works before a bank decides",
   intro:
-    "HomeGauge is for salaried first-time buyers — entirely pre-disbursement. You qualify, get documents and costs ready, then an advisor helps you submit a file. We are not a bank and do not service the loan after disbursement.",
+    "HomeOwners is for salaried first-time buyers — entirely pre-disbursement. You qualify, get documents and costs ready, then an advisor helps you submit a file. We are not a bank and do not service the loan after disbursement.",
   theme: "public",
   guides: [
     {
@@ -33,7 +33,7 @@ const publicGuide: RoleGuide = {
     },
     {
       title: "3. Fund & settle known costs",
-      body: "Valuation, legal, and processing fees often come due before disbursement. When a product is chosen, HomeGauge can collect those into a case account so the file is not stuck on unpaid fees.",
+      body: "Valuation, legal, and processing fees often come due before disbursement. When a product is chosen, HomeOwners can collect those into a case account so the file is not stuck on unpaid fees.",
     },
     {
       title: "4. Submit with an advisor",
@@ -51,7 +51,7 @@ const buyerGuide: RoleGuide = {
   eyebrow: "Homebuyer guides",
   title: "Your path to a lender-ready file",
   intro:
-    "Use these steps in order. HomeGauge ends when your file is submitted for underwriting — not after the bank pays out.",
+    "Use these steps in order. HomeOwners ends when your file is submitted for underwriting — not after the bank pays out.",
   theme: "buyer",
   guides: [
     {
@@ -82,7 +82,7 @@ const advisorGuide: RoleGuide = {
   eyebrow: "Advisor playbook",
   title: "Working a salary-first case file",
   intro:
-    "You own the dossier until it is lender-ready. HomeGauge is pre-disbursement only — your job is a clean file and a clear handoff, not post-loan servicing.",
+    "You own the dossier until it is lender-ready. HomeOwners is pre-disbursement only — your job is a clean file and a clear handoff, not post-loan servicing.",
   theme: "advisor",
   guides: [
     {
@@ -99,7 +99,7 @@ const advisorGuide: RoleGuide = {
     },
     {
       title: "Liaison vs portal lenders",
-      body: "If the lender has a HomeGauge account, they update review status themselves after you submit. If not, you record their phone/email updates on the file so the buyer still sees progress.",
+      body: "If the lender has a HomeOwners account, they update review status themselves after you submit. If not, you record their phone/email updates on the file so the buyer still sees progress.",
     },
     {
       title: "Hand up only when ready",
@@ -116,7 +116,7 @@ const lenderGuide: RoleGuide = {
   eyebrow: "Lender portal guides",
   title: "Referral files and your products",
   intro:
-    "You only see files submitted against your products, and you only manage products linked to your institution. A status you record here is pipeline hygiene — not a formal credit decision on HomeGauge.",
+    "You only see files submitted against your products, and you only manage products linked to your institution. A status you record here is pipeline hygiene — not a formal credit decision on HomeOwners.",
   theme: "lender",
   guides: [
     {
@@ -124,16 +124,16 @@ const lenderGuide: RoleGuide = {
       body: "New submissions land under “New to you.” Move to review when you open the file, or ask for more information so the buyer and advisor know what is missing. Outcomes (approve / reject / complete) are recorded for the case trail; admin may still hold the platform-level status.",
     },
     {
-      title: "What a HomeGauge file contains",
+      title: "What a HomeOwners file contains",
       body: "Eligibility answers, preferred product, advisor notes, and documents prepared for salaried first-time buyers. Treat it as a packaged referral — underwrite with your own process.",
     },
     {
       title: "Your products only",
-      body: "Under Your products, edit rates, fees, equity, and income bands for products associated with your lender. Saves refresh eligibility rules. HomeGauge re-verifies catalog trust after edits; you cannot self-verify.",
+      body: "Under Your products, edit rates, fees, equity, and income bands for products associated with your lender. Saves refresh eligibility rules. HomeOwners re-verifies catalog trust after edits; you cannot self-verify.",
     },
     {
       title: "Pre-disbursement scope",
-      body: "Buyers may settle valuation and legal fees before you disburse. HomeGauge does not service the loan after payout.",
+      body: "Buyers may settle valuation and legal fees before you disburse. HomeOwners does not service the loan after payout.",
     },
   ],
   actions: [

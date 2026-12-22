@@ -17,10 +17,13 @@ import (
 )
 
 var (
-	ErrNotFound  = errors.New("not found")
-	ErrForbidden = errors.New("forbidden")
-	ErrDisabled  = errors.New("paystack disabled")
-	ErrInvalid   = errors.New("invalid")
+	ErrNotFound   = errors.New("not found")
+	ErrForbidden  = errors.New("forbidden")
+	ErrDisabled   = errors.New("paystack disabled")
+	ErrInvalid    = errors.New("invalid")
+	ErrConflict   = errors.New("already exists")
+	ErrNoPrice    = errors.New("price not set")
+	ErrNeedsBuyer = errors.New("only the buyer can agree")
 )
 
 type Service struct {
@@ -51,18 +54,21 @@ type Account struct {
 }
 
 type Obligation struct {
-	ID             string   `json:"id"`
-	ApplicationID  string   `json:"application_id"`
-	ObligationKey  string   `json:"obligation_key"`
-	Label          string   `json:"label"`
-	Amount         *float64 `json:"amount"`
-	AmountReceived float64  `json:"amount_received"`
-	CurrencyCode   string   `json:"currency_code"`
-	DuePhase       string   `json:"due_phase"`
-	Collectable    bool     `json:"collectable"`
-	Status         string   `json:"status"`
-	Note           string   `json:"note"`
-	SortOrder      int      `json:"sort_order"`
+	ID             string     `json:"id"`
+	ApplicationID  string     `json:"application_id"`
+	ObligationKey  string     `json:"obligation_key"`
+	Label          string     `json:"label"`
+	Amount         *float64   `json:"amount"`
+	AmountReceived float64    `json:"amount_received"`
+	CurrencyCode   string     `json:"currency_code"`
+	DuePhase       string     `json:"due_phase"`
+	Collectable    bool       `json:"collectable"`
+	Status         string     `json:"status"`
+	Note           string     `json:"note"`
+	SortOrder      int        `json:"sort_order"`
+	Kind           string     `json:"kind"`
+	ServiceKey     string     `json:"service_key,omitempty"`
+	AgreedAt       *time.Time `json:"agreed_at,omitempty"`
 }
 
 type Movement struct {
@@ -87,6 +93,7 @@ type Snapshot struct {
 	TotalReceived     float64      `json:"total_received"`
 	TotalOutstanding  float64      `json:"total_outstanding"`
 	AllSettled        bool         `json:"all_settled"`
+	AwaitingAgreement int          `json:"awaiting_agreement"`
 	PreferredProduct  string       `json:"preferred_product_name,omitempty"`
 }
 
@@ -128,33 +135,40 @@ func (s *Service) snapshot(ctx context.Context, appID uuid.UUID, productName str
 	if err != nil {
 		return nil, err
 	}
+	// Owed = charges the buyer agreed to (or legacy lender fees collected here).
+	// Proposed charges aren't owed until agreed; declined ones never are.
 	var due, received float64
-	hasCollectable := false
 	allSettled := true
+	awaiting := 0
 	for _, o := range obs {
 		received += o.AmountReceived
-		if !o.Collectable || o.Amount == nil || *o.Amount <= 0 {
+		if o.Status == "proposed" {
+			awaiting++
+			allSettled = false
 			continue
 		}
-		hasCollectable = true
+		if !o.Collectable || o.Amount == nil || *o.Amount <= 0 || o.Status == "declined" {
+			continue
+		}
+		if o.Status == "waived" || o.Status == "paid_offline" {
+			continue
+		}
 		due += *o.Amount
-		if o.Status != "paid" && o.Status != "waived" && o.Status != "paid_offline" {
+		if o.Status != "paid" {
 			allSettled = false
 		}
 	}
-	if !hasCollectable {
-		allSettled = false
-	}
 	out := &Snapshot{
-		Enabled:          s.Enabled(),
-		Account:          acc,
-		Obligations:      obs,
-		Movements:        movs,
-		TotalDue:         due,
-		TotalReceived:    received,
-		TotalOutstanding: max0(due - received),
-		AllSettled:       allSettled,
-		PreferredProduct: productName,
+		Enabled:           s.Enabled(),
+		Account:           acc,
+		Obligations:       obs,
+		Movements:         movs,
+		TotalDue:          due,
+		TotalReceived:     received,
+		TotalOutstanding:  max0(due - received),
+		AllSettled:        allSettled,
+		AwaitingAgreement: awaiting,
+		PreferredProduct:  productName,
 	}
 	if s.ps != nil {
 		out.PaystackPublicKey = s.ps.PublicKey()
@@ -211,16 +225,16 @@ func (s *Service) SyncObligations(ctx context.Context, appID, productID uuid.UUI
 
 	type seed struct {
 		key, label, phase string
-		amount           *float64
-		collectable      bool
-		note             string
-		order            int
+		amount            *float64
+		collectable       bool
+		note              string
+		order             int
 	}
 	seeds := []seed{
 		{key: "equity", label: "Equity / deposit", phase: "before_disbursement", collectable: false, order: 10, note: noteEquity(equity)},
-		{key: "valuation", label: "Valuation fee", phase: "before_approval", collectable: true, order: 20, amount: nullFloat(valuation), note: "Paid toward valuation via this case collection account when possible."},
-		{key: "legal", label: "Legal / search fees", phase: "before_approval", collectable: true, order: 30, amount: nullFloat(legal), note: "Title/legal search and related pre-disbursement legal costs."},
-		{key: "processing", label: "Processing / originating fee", phase: "at_offer", collectable: true, order: 40, amount: nullFloat(processing), note: "Often due at offer acceptance — still pre-disbursement."},
+		{key: "valuation", label: "Valuation fee", phase: "before_approval", collectable: false, order: 20, amount: nullFloat(valuation), note: "Paid to the valuer or your lender directly — not through HomeOwners."},
+		{key: "legal", label: "Legal / search fees", phase: "before_approval", collectable: false, order: 30, amount: nullFloat(legal), note: "Paid to the lawyer or your lender directly — not through HomeOwners."},
+		{key: "processing", label: "Processing / originating fee", phase: "at_offer", collectable: false, order: 40, amount: nullFloat(processing), note: "Paid to your lender, usually when you accept the offer."},
 		{key: "repayment_setup", label: "Repayment mandate setup", phase: "before_disbursement", collectable: false, order: 50, note: "Salary domicile and/or GSI/direct debit with the mortgage bank — confirm offline; not collected here."},
 	}
 
@@ -233,7 +247,8 @@ func (s *Service) SyncObligations(ctx context.Context, appID, productID uuid.UUI
 				label = EXCLUDED.label,
 				amount = COALESCE(funding_obligations.amount, EXCLUDED.amount),
 				due_phase = EXCLUDED.due_phase,
-				collectable = EXCLUDED.collectable,
+				collectable = CASE WHEN funding_obligations.amount_received > 0
+					THEN funding_obligations.collectable ELSE EXCLUDED.collectable END,
 				note = CASE WHEN funding_obligations.note = '' THEN EXCLUDED.note ELSE funding_obligations.note END,
 				sort_order = EXCLUDED.sort_order,
 				updated_at = NOW()
@@ -268,10 +283,9 @@ func (s *Service) EnsureAccount(ctx context.Context, userID uuid.UUID, firstName
 	if err != nil {
 		return nil, err
 	}
-	if productID == nil {
-		return nil, ErrInvalid
+	if productID != nil {
+		_ = s.SyncObligations(ctx, appID, *productID)
 	}
-	_ = s.SyncObligations(ctx, appID, *productID)
 
 	if existing, err := s.getAccount(ctx, appID); err == nil && existing != nil && existing.AccountNumber != "" {
 		return existing, nil
@@ -291,7 +305,7 @@ func (s *Service) EnsureAccount(ctx context.Context, userID uuid.UUID, firstName
 		firstName = "Homebuyer"
 	}
 	if lastName == "" {
-		lastName = "HomeGauge"
+		lastName = "HomeOwners"
 	}
 
 	acc, err := s.ps.AssignDedicatedAccount(ctx, email, firstName, lastName, phone, s.ps.DVABank(), "NG")
@@ -338,7 +352,7 @@ func splitName(full string) (string, string) {
 	}
 	parts := strings.Fields(full)
 	if len(parts) == 1 {
-		return parts[0], "HomeGauge"
+		return parts[0], "HomeOwners"
 	}
 	return parts[0], strings.Join(parts[1:], " ")
 }
@@ -365,7 +379,8 @@ func (s *Service) getAccount(ctx context.Context, appID uuid.UUID) (*Account, er
 func (s *Service) listObligations(ctx context.Context, appID uuid.UUID) ([]Obligation, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id::text, application_id::text, obligation_key, label, amount, amount_received,
-			currency_code, due_phase, collectable, status, note, sort_order
+			currency_code, due_phase, collectable, status, note, sort_order,
+			kind, COALESCE(service_key,''), agreed_at
 		FROM funding_obligations WHERE application_id=$1 ORDER BY sort_order, created_at
 	`, appID)
 	if err != nil {
@@ -379,6 +394,7 @@ func (s *Service) listObligations(ctx context.Context, appID uuid.UUID) ([]Oblig
 		if err := rows.Scan(
 			&o.ID, &o.ApplicationID, &o.ObligationKey, &o.Label, &amount, &o.AmountReceived,
 			&o.CurrencyCode, &o.DuePhase, &o.Collectable, &o.Status, &o.Note, &o.SortOrder,
+			&o.Kind, &o.ServiceKey, &o.AgreedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -415,7 +431,29 @@ func (s *Service) listMovements(ctx context.Context, appID uuid.UUID) ([]Movemen
 	return out, rows.Err()
 }
 
-func (s *Service) PatchObligation(ctx context.Context, appID, obligationID uuid.UUID, status, note string) (*Obligation, error) {
+// PatchObligation is the advisor's control over a line: waive it, mark it paid
+// another way, put it back to pending, or (for a service the buyer hasn't
+// answered yet) change its price. A service only returns to 'pending' if the
+// buyer had agreed to it; an advisor can't agree on the buyer's behalf.
+func (s *Service) PatchObligation(ctx context.Context, appID, obligationID uuid.UUID, status, note string, amount *float64) (*Obligation, error) {
+	if amount != nil {
+		if *amount <= 0 {
+			return nil, ErrInvalid
+		}
+		res, err := s.db.ExecContext(ctx, `
+			UPDATE funding_obligations SET amount=$3, updated_at=NOW()
+			WHERE id=$1 AND application_id=$2 AND kind='service' AND status='proposed'
+		`, obligationID, appID, *amount)
+		if err != nil {
+			return nil, err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return nil, ErrInvalid
+		}
+		if status == "" {
+			return s.findObligation(ctx, appID, obligationID)
+		}
+	}
 	switch status {
 	case "waived", "paid_offline", "pending":
 	default:
@@ -427,15 +465,23 @@ func (s *Service) PatchObligation(ctx context.Context, appID, obligationID uuid.
 			note = CASE WHEN NULLIF($4,'') IS NULL THEN note ELSE $4 END,
 			updated_at=NOW()
 		WHERE id=$1 AND application_id=$2
+		  AND NOT (kind='service' AND $3='pending' AND agreed_at IS NULL)
 	`, obligationID, appID, status, note)
 	if err != nil {
 		return nil, err
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return nil, ErrNotFound
+		if _, err := s.findObligation(ctx, appID, obligationID); err != nil {
+			return nil, err
+		}
+		return nil, ErrNeedsBuyer
 	}
 	_ = s.refreshObligationStatuses(ctx, appID)
+	return s.findObligation(ctx, appID, obligationID)
+}
+
+func (s *Service) findObligation(ctx context.Context, appID, obligationID uuid.UUID) (*Obligation, error) {
 	obs, err := s.listObligations(ctx, appID)
 	if err != nil {
 		return nil, err
@@ -513,7 +559,7 @@ func (s *Service) HandleWebhook(ctx context.Context, body []byte) error {
 		currency = "NGN"
 	}
 
-	_, err = s.db.ExecContext(ctx, `
+	res, err := s.db.ExecContext(ctx, `
 		INSERT INTO funding_movements (
 			application_id, direction, amount, currency_code, paystack_reference, paystack_event, status, payload
 		) VALUES ($1,'credit',$2,$3,$4,$5,'success',$6::jsonb)
@@ -521,6 +567,10 @@ func (s *Service) HandleWebhook(ctx context.Context, body []byte) error {
 	`, appID, amountNGN, currency, data.Reference, env.Event, string(body))
 	if err != nil {
 		return err
+	}
+	// Paystack retries webhooks: a reference we already have must not be applied twice.
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil
 	}
 	return s.allocateCredit(ctx, appID, amountNGN)
 }
@@ -571,7 +621,8 @@ func (s *Service) allocateCredit(ctx context.Context, appID uuid.UUID, amount fl
 		if !o.Collectable || o.Amount == nil || *o.Amount <= 0 {
 			continue
 		}
-		if o.Status == "waived" || o.Status == "paid_offline" || o.Status == "paid" {
+		switch o.Status {
+		case "waived", "paid_offline", "paid", "proposed", "declined":
 			continue
 		}
 		need := *o.Amount - o.AmountReceived
@@ -599,7 +650,7 @@ func (s *Service) refreshObligationStatuses(ctx context.Context, appID uuid.UUID
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE funding_obligations
 		SET status = CASE
-			WHEN status IN ('waived','paid_offline') THEN status
+			WHEN status IN ('waived','paid_offline','proposed','declined') THEN status
 			WHEN collectable = FALSE THEN status
 			WHEN amount IS NULL OR amount <= 0 THEN status
 			WHEN amount_received >= amount THEN 'paid'

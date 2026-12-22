@@ -8,10 +8,10 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },
-  // When deployed behind a reverse proxy with basePath, Next's image optimizer
-  // cannot self-fetch /images/* correctly. Serve images as plain files via nginx.
+  // nginx serves /images/* straight from disk in production (with or without a
+  // basePath), so skip Next's optimizer there; keep it in local dev.
   images: {
-    unoptimized: !!basePath,
+    unoptimized: !!basePath || process.env.NODE_ENV === "production",
   },
   // In dev, proxy /api/* to the local Go API.
   // In production, nginx routes /mortgage/api/* directly to the Go API — no baking needed.

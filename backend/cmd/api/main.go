@@ -104,7 +104,7 @@ func main() {
 		c.JSON(http.StatusOK, gin.H{
 			"status":  "ok",
 			"service": "homegauge-api",
-			"brand":   "HomeGauge",
+			"brand":   "HomeOwners",
 		})
 	})
 
@@ -138,6 +138,7 @@ func main() {
 	adminHandler := admin.NewHandler(sqlDB, aiClient)
 	adminHandler.Register(adminAPI)
 	appHandler.RegisterAdmin(adminAPI)
+	fundingHandler.RegisterAdmin(adminAPI)
 
 	advisor := api.Group("/advisor", middleware.Authenticate(authSvc), middleware.RequireRoles(auth.RoleAdvisor))
 	advisor.GET("/ping", func(c *gin.Context) {

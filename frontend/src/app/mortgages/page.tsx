@@ -61,7 +61,7 @@ export default function MortgagesPage() {
       <main className="mx-auto max-w-6xl px-5 py-10 pb-20">
         <h1 className="font-[family-name:var(--font-display)] text-4xl font-semibold">Mortgage options</h1>
         <p className="mt-3 max-w-2xl text-muted">
-          Compare mortgage products in {country?.name || "your market"}. Bands are negotiable ranges, not a personal offer. Every rate shows when it was last verified. HomeGauge is not a lender.
+          Compare mortgage products in {country?.name || "your market"}. Bands are negotiable ranges, not a personal offer. Every rate shows when it was last verified. HomeOwners is not a lender.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">

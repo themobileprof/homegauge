@@ -43,7 +43,7 @@ export function Situation({
       </p>
       {in_?.salary_months != null && in_.salary_months < 6 && (
         <p className="mt-4 rounded-sm border border-[#c4a35a]/40 bg-[#c4a35a]/10 px-4 py-3 text-sm">
-          Only {in_.salary_months} salary month{in_.salary_months === 1 ? "" : "s"} declared. HomeGauge underwriting is built around ~6 months of salary-account evidence.
+          Only {in_.salary_months} salary month{in_.salary_months === 1 ? "" : "s"} declared. HomeOwners underwriting is built around ~6 months of salary-account evidence.
         </p>
       )}
       <dl className="mt-6 grid gap-px overflow-hidden rounded-sm border border-[color:var(--line)] bg-[color:var(--line)] sm:grid-cols-2">

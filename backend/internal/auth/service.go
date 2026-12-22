@@ -142,8 +142,8 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*User, error)
 	}
 
 	verifyURL := fmt.Sprintf("%s/verify-email?token=%s", s.appURL, rawToken)
-	_ = s.mailer.Send(email, "Verify your HomeGauge email",
-		fmt.Sprintf("Welcome to HomeGauge.\n\nConfirm your email:\n%s\n\nThis link expires in 48 hours.\n", verifyURL))
+	_ = s.mailer.Send(email, "Verify your HomeOwners email",
+		fmt.Sprintf("Welcome to HomeOwners.\n\nConfirm your email:\n%s\n\nThis link expires in 48 hours.\n", verifyURL))
 
 	return s.GetUser(ctx, id)
 }
@@ -310,7 +310,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string) error 
 		return err
 	}
 	resetURL := fmt.Sprintf("%s/reset-password?token=%s", s.appURL, raw)
-	return s.mailer.Send(email, "Reset your HomeGauge password",
+	return s.mailer.Send(email, "Reset your HomeOwners password",
 		fmt.Sprintf("Reset your password:\n%s\n\nThis link expires in 2 hours. If you did not request this, ignore this email.\n", resetURL))
 }
 

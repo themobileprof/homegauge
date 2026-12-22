@@ -74,7 +74,7 @@ export default function ProductDetailPage() {
           )}
           <h2 className="mt-10 text-xl font-semibold">Get ready — known costs</h2>
           <p className="mt-2 text-sm text-muted">
-            What salaried buyers typically need to budget before disbursement. HomeGauge does not collect these yet — confirm with the lender.
+            What salaried buyers typically need to budget before disbursement. HomeOwners does not collect these yet — confirm with the lender.
           </p>
           <ul className="mt-4 space-y-3 text-sm">
             {readinessCostsFromProduct(product).map((c) => (

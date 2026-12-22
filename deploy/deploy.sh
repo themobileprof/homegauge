@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Deploy HomeGauge Mortgage to themobileprof.com/mortgage
+# Deploy HomeOwners.
+#
+# Where it is served is set by DEPLOY_SITE_URL in .env.deploy:
+#   unset                              → https://themobileprof.com/mortgage (basePath /mortgage)
+#   DEPLOY_SITE_URL=https://homeowners.com.ng → served at the root of that domain
+# The server's nginx must match: see deploy/nginx-homeowners.conf and
+# deploy/install-homeowners-domain.sh.
 #
 # Builds everything locally (Go API + Next standalone), rsyncs to the server,
 # runs DB migrations, and restarts pm2 processes — no `npm run build` on the server.
@@ -45,6 +51,14 @@ DEPLOY_PM2_API_NAME="${DEPLOY_PM2_API_NAME:-mortgage-api}"
 DEPLOY_PM2_WEB_NAME="${DEPLOY_PM2_WEB_NAME:-mortgage-web}"
 DEPLOY_MIGRATE="${DEPLOY_MIGRATE:-true}"
 DEPLOY_SEED="${DEPLOY_SEED:-false}"
+DEPLOY_SITE_URL="${DEPLOY_SITE_URL:-}"
+DEPLOY_SITE_URL="${DEPLOY_SITE_URL%/}"
+if [[ -n "$DEPLOY_SITE_URL" ]]; then
+  [[ "$DEPLOY_SITE_URL" =~ ^https://[a-z0-9.-]+$ ]] || { echo "ERROR: DEPLOY_SITE_URL must look like https://example.com (no path)." >&2; exit 1; }
+  BASE_PATH=""
+else
+  BASE_PATH="/mortgage"
+fi
 
 PROD_ENV="${DEPLOY_PROD_ENV_FILE:-$ROOT/.env.prod}"
 if [[ ! -f "$PROD_ENV" ]]; then
@@ -115,11 +129,11 @@ GOARCH=amd64 GOOS=linux go -C backend build -o "$ROOT/.build/homegauge-seed" ./c
 echo "    binaries → .build/"
 
 # ── 2. Build Next.js standalone ───────────────────────────────────────────────
-echo "==> Building Next.js frontend (standalone, basePath=/mortgage)"
+echo "==> Building Next.js frontend (standalone, basePath=${BASE_PATH:-none})"
 cd "$ROOT/frontend"
 [[ -d node_modules ]] || npm ci
 # Pass both public and server-side env vars at build time so they are baked in.
-NEXT_PUBLIC_BASE_PATH=/mortgage npm run build
+NEXT_PUBLIC_BASE_PATH="$BASE_PATH" npm run build
 cd "$ROOT"
 
 if [[ ! -f frontend/.next/standalone/server.js ]]; then
@@ -164,8 +178,34 @@ rsync -az -e "$RSYNC_SSH" \
   "$ROOT/deploy/start-web.sh" \
   "$TARGET/"
 
-echo "==> Uploading .env.prod → $DEPLOY_PATH/.env"
-scp "${SCP_OPTS[@]}" "$PROD_ENV" "${REMOTE}:$(printf '%q' "$DEPLOY_PATH/.env")"
+# nginx files and the one-time domain installer (run by hand with sudo).
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $(printf '%q' "$DEPLOY_PATH")/deploy-nginx"
+rsync -az -e "$RSYNC_SSH" \
+  "$ROOT/deploy/nginx-homeowners.conf" \
+  "$ROOT/deploy/nginx-mortgage-redirect.conf" \
+  "$ROOT/deploy/install-homeowners-domain.sh" \
+  "$TARGET/deploy-nginx/"
+
+# With a site URL, the uploaded env takes its public address from it, so
+# email links and CORS follow the domain without editing .env.prod by hand.
+UPLOAD_ENV="$PROD_ENV"
+if [[ -n "$DEPLOY_SITE_URL" ]]; then
+  UPLOAD_ENV="$(mktemp)"
+  chmod 600 "$UPLOAD_ENV"
+  trap 'rm -f "$UPLOAD_ENV"; cleanup_db_tunnel' EXIT
+  SITE_HOST="${DEPLOY_SITE_URL#https://}"
+  grep -vE '^\s*(APP_URL|CORS_ORIGINS|NEXT_PUBLIC_BASE_PATH|SERVER_BASE_PATH)=' "$PROD_ENV" > "$UPLOAD_ENV" || true
+  {
+    echo ""
+    echo "# Set by deploy.sh from DEPLOY_SITE_URL"
+    echo "APP_URL=$DEPLOY_SITE_URL"
+    echo "CORS_ORIGINS=$DEPLOY_SITE_URL,https://www.$SITE_HOST"
+    echo "NEXT_PUBLIC_BASE_PATH="
+  } >> "$UPLOAD_ENV"
+fi
+
+echo "==> Uploading env → $DEPLOY_PATH/.env"
+scp "${SCP_OPTS[@]}" "$UPLOAD_ENV" "${REMOTE}:$(printf '%q' "$DEPLOY_PATH/.env")"
 
 # ── 5. Ensure pgcrypto extension (safe to run every time) ────────────────────
 # The Go migration needs pgcrypto; a regular DB user can't CREATE EXTENSION.
@@ -244,4 +284,4 @@ ssh "${SSH_OPTS[@]}" "$REMOTE" \
 
 echo ""
 echo "✓  Deploy complete"
-echo "   https://themobileprof.com/mortgage"
+echo "   ${DEPLOY_SITE_URL:-https://themobileprof.com/mortgage}"

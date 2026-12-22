@@ -114,7 +114,7 @@ export default function LenderCasePage() {
             {c.preferred_product_name} · {statusLabel(c.status)}
           </p>
           <p className="mt-2 text-sm text-muted">{c.next_action_text}</p>
-          <p className="mt-3 text-xs text-muted">This is a HomeGauge-prepared file. Recording an update here is not a bank approval.</p>
+          <p className="mt-3 text-xs text-muted">This is a HomeOwners-prepared file. Recording an update here is not a bank approval.</p>
         </header>
 
         {error && <p className="mt-4 text-sm text-[color:var(--danger)]">{error}</p>}
@@ -211,7 +211,7 @@ export default function LenderCasePage() {
               required
               rows={3}
               className="w-full rounded-sm border border-[color:var(--line)] bg-white px-3 py-2 text-sm"
-              placeholder="What you told HomeGauge or the buyer…"
+              placeholder="What you told HomeOwners or the buyer…"
             />
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={shareBuyer} onChange={(e) => setShareBuyer(e.target.checked)} />

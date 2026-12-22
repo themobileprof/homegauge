@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the HomeGauge Go API. Reads runtime config from ./.env
+# Start the HomeOwners Go API. Reads runtime config from ./.env
 # pm2 manages restarts; this script just execs the binary.
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -1,6 +1,6 @@
 /**
  * Pre-disbursement journey for salaried first-time homebuyers.
- * HomeGauge ends at lender-ready / submitted — not post-loan servicing.
+ * HomeOwners ends at lender-ready / submitted — not post-loan servicing.
  * Fund & settle collects pre-disbursement fees via Paystack DVA.
  */
 
@@ -18,7 +18,7 @@ export const JOURNEY_PHASES = [
   {
     id: "fund_settle",
     title: "Fund & settle",
-    summary: "Pay valuation, legal, and other pre-disbursement costs.",
+    summary: "Agree to and pay any HomeOwners service fees. Lender fees are paid to the lender.",
   },
   {
     id: "submit",
@@ -39,6 +39,10 @@ export type JourneyInput = {
   caseStatus?: string | null;
   fundingSettled?: boolean;
   fundingEnabled?: boolean;
+  /** Service charges waiting for the buyer's yes or no. */
+  chargesAwaiting?: number;
+  /** Agreed charges not yet paid. */
+  fundingOutstanding?: number;
 };
 
 export type JourneyPhaseState = {
@@ -111,7 +115,7 @@ export function deriveJourney(input: JourneyInput): {
   } else if (currentId === "get_ready") {
     nextHint = "Confirm product, equity readiness, and documents with your advisor.";
   } else if (currentId === "fund_settle") {
-    nextHint = "Open your case collection account and fund outstanding pre-disbursement fees.";
+    nextHint = "Buyer to agree to and pay outstanding HomeOwners service fees.";
   } else if (currentId === "submit" && status === "READY_FOR_SUBMISSION") {
     nextHint = "Your file is ready — admin will release it to a lender for underwriting.";
   } else if (currentId === "submit" && !submitDone) {
@@ -145,7 +149,7 @@ export function readinessCostsFromProduct(p: {
       amount: null,
       note:
         p.min_equity_pct != null
-          ? `Plan for about ${p.min_equity_pct}% of the property price before disbursement (vendor/lender path — not through HomeGauge yet).`
+          ? `Plan for about ${p.min_equity_pct}% of the property price before disbursement (vendor/lender path — not through HomeOwners yet).`
           : "Confirm the equity % with the lender for this product.",
       when: "before_disbursement",
     },
@@ -189,7 +193,7 @@ export function readinessCostsFromProduct(p: {
     key: "repayment_setup",
     label: "Repayment mandate setup",
     amount: null,
-    note: "Salary domicile and/or direct debit / GSI is usually a condition precedent to disbursement — arranged with the mortgage bank, not via HomeGauge.",
+    note: "Salary domicile and/or direct debit / GSI is usually a condition precedent to disbursement — arranged with the mortgage bank, not via HomeOwners.",
     when: "before_disbursement",
   });
   return items;
@@ -216,6 +220,9 @@ export type FundingSnapshot = {
     collectable: boolean;
     status: string;
     note: string;
+    kind: "lender_fee" | "service";
+    service_key?: string;
+    agreed_at?: string;
   }[];
   movements: {
     id: string;
@@ -227,6 +234,7 @@ export type FundingSnapshot = {
   total_received: number;
   total_outstanding: number;
   all_settled: boolean;
+  awaiting_agreement: number;
   preferred_product_name?: string;
 };
 
@@ -254,18 +262,35 @@ export function buyerNextStep(
   input: JourneyInput & { assessmentId?: string | null; lenderName?: string | null; uploadedRequiredDocs?: number },
 ): BuyerNextStep {
   const status = input.caseStatus || "";
+  // A fee waiting for the buyer's yes or no comes first: it's their decision.
+  const awaiting = input.chargesAwaiting ?? 0;
+  if (awaiting > 0) {
+    return {
+      icon: "coins",
+      title: awaiting === 1 ? "Approve a service fee" : `Approve ${awaiting} service fees`,
+      sub: "See the price first. You owe nothing until you agree.",
+      href: "/app/funding",
+      cta: "Review",
+    };
+  }
   if (!input.assessmentCompleted) {
     return { icon: "calculator", title: "See what you can afford", sub: "2 minutes. Tap your answers.", href: "/app/assessment", cta: "Start my check" };
   }
+  const pay: BuyerNextStep | null =
+    input.fundingEnabled && (input.fundingOutstanding ?? 0) > 0
+      ? { icon: "coins", title: "Pay for your HomeOwners help", sub: "By bank transfer, to your own account number.", href: "/app/funding", cta: "See fees" }
+      : null;
   if (["SUBMITTED_TO_LENDER", "LENDER_REVIEW"].includes(status)) {
-    return {
-      icon: "key",
-      title: `Your file is with ${input.lenderName || "the lender"}`,
-      sub: "They're reviewing it. We'll show anything they need here.",
-    };
+    return (
+      pay ?? {
+        icon: "key",
+        title: `Your file is with ${input.lenderName || "the lender"}`,
+        sub: "They're reviewing it. We'll show anything they need here.",
+      }
+    );
   }
   if (["APPROVED", "REJECTED", "COMPLETED", "CANCELLED"].includes(status)) {
-    return { icon: "user", title: "Your lender has decided", sub: "Your advisor will talk you through the next step." };
+    return pay ?? { icon: "user", title: "Your lender has decided", sub: "Your advisor will talk you through the next step." };
   }
   if (!input.preferredProductId) {
     return input.hasLikelyProduct
@@ -294,8 +319,6 @@ export function buyerNextStep(
   if (input.acceptedRequiredDocs < input.requiredDocs) {
     return { icon: "clock", title: "Your advisor is checking your papers", sub: "Usually 1–2 working days. We'll flag anything to fix.", href: "/app/documents", cta: "View papers" };
   }
-  if (input.fundingEnabled && !input.fundingSettled) {
-    return { icon: "coins", title: "Pay your setup fees", sub: "Valuation and legal fees, before the bank pays out.", href: "/app/funding", cta: "See fees" };
-  }
+  if (pay) return pay;
   return { icon: "clock", title: "Your advisor is preparing your file", sub: "Nothing to do right now. We'll tell you when it goes to the bank." };
 }

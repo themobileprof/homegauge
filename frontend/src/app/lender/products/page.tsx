@@ -85,7 +85,7 @@ export default function LenderProductsPage() {
           body: JSON.stringify(body),
         });
         setProducts((prev) => [d.product, ...prev.filter((x) => x.id !== d.product.id)]);
-        setMessage(`${d.product.name} created. HomeGauge admin will verify before it stays fully trusted in the catalog.`);
+        setMessage(`${d.product.name} created. HomeOwners admin will verify before it stays fully trusted in the catalog.`);
       } else if (editing) {
         const d = await api<{ product: Product }>(`/api/v1/lender/products/${editing.id}`, {
           method: "PATCH",
@@ -113,7 +113,7 @@ export default function LenderProductsPage() {
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
               Only mortgage products for {me?.lender.name || "your institution"}. Edit rates, fees, and eligibility
-              bands — saving updates the matching rules buyers see. New or edited products need HomeGauge verification.
+              bands — saving updates the matching rules buyers see. New or edited products need HomeOwners verification.
             </p>
           </div>
           <button
@@ -224,7 +224,7 @@ export default function LenderProductsPage() {
                     <tr>
                       <td colSpan={5} className="px-4 py-10 text-center text-muted">
                         {products.length === 0
-                          ? "No products linked to your institution yet. Add one, or ask HomeGauge admin to attach existing catalog entries."
+                          ? "No products linked to your institution yet. Add one, or ask HomeOwners admin to attach existing catalog entries."
                           : "No products match that filter."}
                       </td>
                     </tr>

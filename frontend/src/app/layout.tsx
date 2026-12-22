@@ -19,9 +19,9 @@ const body = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  title: "HomeGauge — Mortgage clarity",
+  title: "HomeOwners — Own your first home",
   description:
-    "Understand mortgage options in your market, check salary-account eligibility, estimate affordability, and get guided help. HomeGauge is not a bank.",
+    "See the home your salary can buy, check which mortgages fit you, and get step-by-step help to your keys. For first-time buyers in Nigeria. HomeOwners is not a bank.",
 };
 
 export default function RootLayout({

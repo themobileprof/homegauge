@@ -90,6 +90,8 @@ export default function AppHome() {
     caseStatus: app?.status,
     fundingSettled: Boolean(funding?.all_settled),
     fundingEnabled: Boolean(funding?.enabled),
+    chargesAwaiting: funding?.awaiting_agreement ?? 0,
+    fundingOutstanding: funding?.total_outstanding ?? 0,
   };
   const journey = deriveJourney(journeyInput);
   const next = buyerNextStep({ ...journeyInput, assessmentId: assessment?.id, lenderName: app?.lender_name, uploadedRequiredDocs: uploaded });
@@ -237,7 +239,7 @@ export default function AppHome() {
           <Card>
             <IconBadge name="user" tone={advisor ? "leaf" : "gold"} />
             <p className="mt-4 font-semibold">{advisor ? "Your advisor" : "Want a human to help?"}</p>
-            <p className="mt-1 text-sm text-muted">{advisor || "A HomeGauge advisor checks your papers and takes your file to the bank."}</p>
+            <p className="mt-1 text-sm text-muted">{advisor || "A HomeOwners advisor checks your papers and takes your file to the bank."}</p>
             {!advisor &&
               (advisorAsked ? (
                 <p className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-leaf">
@@ -265,8 +267,9 @@ export default function AppHome() {
       {costs.length > 0 && (
         <Card className="mt-4">
           <p className="flex items-center gap-2 font-semibold">
-            <Icon name="coins" className="text-gold" /> Fees to plan for
+            <Icon name="coins" className="text-gold" /> Lender fees to plan for
           </p>
+          <p className="mt-1 text-xs text-muted">Paid to your lender, valuer and lawyer — not to HomeOwners.</p>
           <ul className="mt-3 divide-y divide-[color:var(--line)] text-sm">
             {costs.map((c) => (
               <li key={c.key} className="flex justify-between gap-3 py-2.5">
@@ -275,11 +278,9 @@ export default function AppHome() {
               </li>
             ))}
           </ul>
-          {funding?.enabled && (
-            <LinkButton href="/app/funding" tone="soft" className="mt-3" block>
-              Pay fees
-            </LinkButton>
-          )}
+          <LinkButton href="/app/funding" tone="soft" className="mt-3" block>
+            All my fees
+          </LinkButton>
         </Card>
       )}
 

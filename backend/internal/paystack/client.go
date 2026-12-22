@@ -106,7 +106,7 @@ func (c *Client) ValidateCustomer(ctx context.Context, customerCode, country, ac
 		"bvn":            bvn,
 		"bank_code":      bankCode,
 		"first_name":     "Customer",
-		"last_name":      "HomeGauge",
+		"last_name":      "HomeOwners",
 	}
 	return c.post(ctx, "/customer/"+customerCode+"/identification", body, nil)
 }
